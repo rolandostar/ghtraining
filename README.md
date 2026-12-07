@@ -1,6 +1,14 @@
 # GHTraining for GHWT:DE
 
+![GHTraining dashboard showing Up Next target pass, Just Played telemetry, D-Level Climb chart, Session Stats, and D-Level Playlists](assets/preview.png)
+
 A local-first training companion, Staycation44 Fretwork D-Level tracker, and Remote Play controller for **Guitar Hero World Tour: Definitive Edition**.
+
+## Quick Start
+1. Install 32-bit **Ultimate ASI Loader** (`dinput8.dll`) in your GHWT:DE root folder.
+2. Extract the Nexus Mods release archive into your **GHWT:DE root folder** (next to `GHWT_Definitive.exe`).
+3. Launch GHWT:DE and open **`http://localhost:8765`** in your browser (or `http://<your-PC-LAN-IP>:8765` from a phone on the same Wi-Fi).
+4. **Disable Update Checks (Strict 100% Offline Mode):** Set `CheckForUpdates=0` under `[Updates]` in `GHTrainingSubmitter.ini`.
 
 ## Highlights
 - **100% Local-First:** Embedded HTTP server inside `GHTrainingSubmitter.asi` (`http://localhost:8765`, plus LAN/phone access). Zero Python or Node install required.
