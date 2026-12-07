@@ -6,7 +6,7 @@ A local-first training companion, Staycation44 Fretwork D-Level tracker, and Rem
 
 ## Quick Start
 1. Install 32-bit **Ultimate ASI Loader** (`dinput8.dll`) in your GHWT:DE root folder.
-2. Extract the Nexus Mods release archive into your **GHWT:DE root folder** (next to `GHWT_Definitive.exe`).
+2. Download the release archive from **[Nexus Mods](https://www.nexusmods.com/guitarheroworldtour/mods/3158)** and extract it into your **GHWT:DE root folder** (next to `GHWT_Definitive.exe`).
 3. Launch GHWT:DE and open **`http://localhost:8765`** in your browser (or `http://<your-PC-LAN-IP>:8765` from a phone on the same Wi-Fi).
 4. **Disable Update Checks (Strict 100% Offline Mode):** Set `CheckForUpdates=0` under `[Updates]` in `GHTrainingSubmitter.ini`.
 
