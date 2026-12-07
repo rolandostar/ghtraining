@@ -1,0 +1,377 @@
+Unknown [GHWT_HEADER]
+
+SectionInteger ghtraining_run_seq 0
+SectionInteger ghtraining_last_cmd_seq 0
+
+Script GHTrainingLogger_Load [
+	:i $printf$%s("[GHTrainingLogger] Mod loaded! Seeding CmdSeq and spawning watcher...")
+	:i $[e5eb89ff]$:s{
+		:i $section$ = %s("GHTraining")
+		:i $key$ = %s("CmdSeq")
+		:i $default$ = %i(0)
+	:i :s}
+	:i $change$$ghtraining_last_cmd_seq$ = %GLOBAL%$value$
+	:i $KillSpawnedScript$$name$ = $GHTrainingLogger_Watch$
+	:i $spawnscriptnow$$GHTrainingLogger_Watch$
+	:i endfunction
+]
+
+Script GHTrainingLogger_WriteCmdAck [
+	:s{$seq$ = %i(0)$status$ = %s("ok"):s}
+	:i $FormatText$$textname$ = $ack_line$%s("%a|%b")$a$ = %GLOBAL%$seq$$b$ = %GLOBAL%$status$$DontAssertForChecksums$
+	:i $DE_SetINIString$$section$ = %s("GHTraining")$key$ = %s("CmdAck")$value$ = %GLOBAL%$ack_line$
+	:i endfunction
+]
+
+Script GHTrainingLogger_CheckCommand [
+	:i $[e5eb89ff]$:s{
+		:i $section$ = %s("GHTraining")
+		:i $key$ = %s("CmdSeq")
+		:i $default$ = %i(0)
+	:i :s}
+	:i $cmd_seq$ = %GLOBAL%$value$
+	:i if (%GLOBAL%$cmd_seq$ <= (~$ghtraining_last_cmd_seq$))
+		:i return
+	:i endif
+	:i $change$$ghtraining_last_cmd_seq$ = %GLOBAL%$cmd_seq$
+	:i if NOT $ObjectExists$$id$ = $ui$
+		:i $GHTrainingLogger_WriteCmdAck$$seq$ = %GLOBAL%$cmd_seq$$status$ = %s("busy")
+		:i return
+	:i endif
+	:i if NOT (~$primary_controller_assigned$ = %i(1))
+		:i $GHTrainingLogger_WriteCmdAck$$seq$ = %GLOBAL%$cmd_seq$$status$ = %s("not_ready")
+		:i return
+	:i endif
+	:i if (~$[f095a8f2]$ = %i(1))
+		:i $GHTrainingLogger_WriteCmdAck$$seq$ = %GLOBAL%$cmd_seq$$status$ = %s("busy")
+		:i return
+	:i endif
+	:i if (~$is_network_game$ = %i(1))
+		:i $GHTrainingLogger_WriteCmdAck$$seq$ = %GLOBAL%$cmd_seq$$status$ = %s("busy")
+		:i return
+	:i endif
+	:i if $ScreenElementExists$$id$ = $loading_screen_container$
+		:i $GHTrainingLogger_WriteCmdAck$$seq$ = %GLOBAL%$cmd_seq$$status$ = %s("busy")
+		:i return
+	:i endif
+	:i $[40f2dacd]$:s{
+		:i $section$ = %s("GHTraining")
+		:i $key$ = %s("CmdSong")
+		:i $default$ = %s("")
+	:i :s}
+	:i $cmd_song_str$ = %GLOBAL%$[3684fc56]$
+	:i if (%GLOBAL%$cmd_song_str$ = %s(""))
+		:i $GHTrainingLogger_WriteCmdAck$$seq$ = %GLOBAL%$cmd_seq$$status$ = %s("invalid")
+		:i return
+	:i endif
+	:i $FormatText$$checksumname$ = $target_song$%s("%g")$g$ = %GLOBAL%$cmd_song_str$
+	:i if NOT $StructureContains$$structure$ = ~$gh_songlist_props$%GLOBAL%$target_song$
+		:i $[40f2dacd]$:s{
+			:i $section$ = %s("GHTraining")
+			:i $key$ = %s("CmdSongA")
+			:i $default$ = %s("")
+		:i :s}
+		:i $cmd_song_a$ = %GLOBAL%$[3684fc56]$
+		:i $[40f2dacd]$:s{
+			:i $section$ = %s("GHTraining")
+			:i $key$ = %s("CmdSongB")
+			:i $default$ = %s("")
+		:i :s}
+		:i $cmd_song_b$ = %GLOBAL%$[3684fc56]$
+		:i if NOT (%GLOBAL%$cmd_song_a$ = %s(""))
+			:i $FormatText$$checksumname$ = $cand_ab$%s("%a%b")$a$ = %GLOBAL%$cmd_song_a$$b$ = %GLOBAL%$cmd_song_b$
+			:i if $StructureContains$$structure$ = ~$gh_songlist_props$%GLOBAL%$cand_ab$
+				:i $target_song$ = %GLOBAL%$cand_ab$
+			:i endif
+		:i endif
+	:i endif
+	:i if NOT $StructureContains$$structure$ = ~$gh_songlist_props$%GLOBAL%$target_song$
+		:i $[40f2dacd]$:s{
+			:i $section$ = %s("GHTraining")
+			:i $key$ = %s("CmdTitle")
+			:i $default$ = %s("")
+		:i :s}
+		:i $cmd_title_str$ = %GLOBAL%$[3684fc56]$
+		:i $[40f2dacd]$:s{
+			:i $section$ = %s("GHTraining")
+			:i $key$ = %s("CmdTitleLoc")
+			:i $default$ = %s("")
+		:i :s}
+		:i $cmd_title_loc$ = %GLOBAL%$[3684fc56]$
+		:i $found_by_title$ = %i(0)
+		:i if NOT (%GLOBAL%$cmd_title_str$ = %s(""))
+			:i $GetArraySize$(~$gh4_download_songlist$)
+			:i $sl_count$ = %GLOBAL%$array_size$
+			:i $sl_i$ = %i(0)
+			:i if (%GLOBAL%$sl_count$ > %i(0))
+				:i while
+					:i if (%GLOBAL%$found_by_title$ = %i(0))
+						:i $cand_key$ = ((~$gh4_download_songlist$):a{%GLOBAL%$sl_i$:a})
+						:i if $StructureContains$$structure$ = ~$gh_songlist_props$%GLOBAL%$cand_key$
+							:i $cand_title$ = (~$gh_songlist_props$->%GLOBAL%$cand_key$->$Title$)
+							:i if (%GLOBAL%$cand_title$ = %GLOBAL%$cmd_title_str$)
+								:i $target_song$ = %GLOBAL%$cand_key$
+								:i $found_by_title$ = %i(1)
+							:i endif
+							:i if (%GLOBAL%$cand_title$ = %GLOBAL%$cmd_title_loc$)
+								:i $target_song$ = %GLOBAL%$cand_key$
+								:i $found_by_title$ = %i(1)
+							:i endif
+						:i endif
+					:i endif
+					:i $sl_i$ = (%GLOBAL%$sl_i$ + %i(1))
+				:i loop_to %GLOBAL%$sl_count$
+			:i endif
+			:i if (%GLOBAL%$found_by_title$ = %i(0))
+				:i $GetArraySize$(~$gh_songlist$)
+				:i $sl_count$ = %GLOBAL%$array_size$
+				:i $sl_i$ = %i(0)
+				:i if (%GLOBAL%$sl_count$ > %i(0))
+					:i while
+						:i if (%GLOBAL%$found_by_title$ = %i(0))
+							:i $cand_key$ = ((~$gh_songlist$):a{%GLOBAL%$sl_i$:a})
+							:i if $StructureContains$$structure$ = ~$gh_songlist_props$%GLOBAL%$cand_key$
+								:i $cand_title$ = (~$gh_songlist_props$->%GLOBAL%$cand_key$->$Title$)
+								:i if (%GLOBAL%$cand_title$ = %GLOBAL%$cmd_title_str$)
+									:i $target_song$ = %GLOBAL%$cand_key$
+									:i $found_by_title$ = %i(1)
+								:i endif
+								:i if (%GLOBAL%$cand_title$ = %GLOBAL%$cmd_title_loc$)
+									:i $target_song$ = %GLOBAL%$cand_key$
+									:i $found_by_title$ = %i(1)
+								:i endif
+							:i endif
+						:i endif
+						:i $sl_i$ = (%GLOBAL%$sl_i$ + %i(1))
+					:i loop_to %GLOBAL%$sl_count$
+				:i endif
+			:i endif
+		:i endif
+		:i if (%GLOBAL%$found_by_title$ = %i(0))
+			:i $GHTrainingLogger_WriteCmdAck$$seq$ = %GLOBAL%$cmd_seq$$status$ = %s("not_found")
+			:i return
+		:i endif
+	:i endif
+	:i $[40f2dacd]$:s{
+		:i $section$ = %s("GHTraining")
+		:i $key$ = %s("CmdDiff")
+		:i $default$ = %s("hard")
+	:i :s}
+	:i $FormatText$$checksumname$ = $target_diff$%s("%g")$g$ = %GLOBAL%$[3684fc56]$
+	:i $[40f2dacd]$:s{
+		:i $section$ = %s("GHTraining")
+		:i $key$ = %s("CmdPart")
+		:i $default$ = %s("guitar")
+	:i :s}
+	:i $FormatText$$checksumname$ = $target_part$%s("%g")$g$ = %GLOBAL%$[3684fc56]$
+	:i $GHTrainingLogger_WriteCmdAck$$seq$ = %GLOBAL%$cmd_seq$$status$ = %s("launching")
+	:i $change$$game_mode$ = $p1_quickplay$
+	:i $change$$current_num_players$ = %i(1)
+	:i $change$$band_mode_mode$ = $None$
+	:i $change$$practice_enabled$ = %i(0)
+	:i $change$$top_rockers_enabled$ = %i(0)
+	:i $change$$coop_dlc_active$ = %i(0)
+	:i $change$$failed_song$ = %i(0)
+	:i $change$$Achievements_SongWonFlag$ = %i(0)
+	:i $change$$structurename$ = $player1_status$$controller$ = (~$primary_controller$)
+	:i $change$$player1_device$ = (~$primary_controller$)
+	:i $change$$structurename$ = $player1_status$$part$ = %GLOBAL%$target_part$
+	:i $change$$structurename$ = $player1_status$$difficulty$ = %GLOBAL%$target_diff$
+	:i if (~$primary_controller$ < %i(4))
+		:i $SetArrayElement$$arrayName$ = $default_difficulty$$globalarray$$index$ = (~$primary_controller$)$newValue$ = %GLOBAL%$target_diff$
+	:i endif
+	:i $SoundEvent$$event$ = $Song_Affirmation$
+	:i if $ui_event_exists_in_stack$$name$ = %s("setlist")
+		:i if NOT $ScreenElementExists$$id$ = $SetlistInterface$
+			:i $ui_event$$event$ = $menu_back$$Data$ = :s{$state$ = $uistate_setlist$:s}
+			:i $ui_event_wait_for_safe$
+			:i $wait$%f(0.6)$seconds$
+		:i endif
+		:i if $ScreenElementExists$$id$ = $SetlistInterface$
+			:i $spawnscriptnow$$destroy_setlist_songpreview_monitor$
+		:i endif
+		:i $change$$structurename$ = $player1_status$$part$ = %GLOBAL%$target_part$
+		:i $change$$structurename$ = $player1_status$$difficulty$ = %GLOBAL%$target_diff$
+		:i if (~$primary_controller$ < %i(4))
+			:i $SetArrayElement$$arrayName$ = $default_difficulty$$globalarray$$index$ = (~$primary_controller$)$newValue$ = %GLOBAL%$target_diff$
+		:i endif
+		:i $reset_quickplay_song_list$
+		:i $reset_temp_quickplay_song_list$
+		:i $SetArrayElement$$arrayName$ = $temp_quickplay_song_list$$globalarray$$index$ = %i(0)$newValue$ = %GLOBAL%$target_song$
+		:i $SetArrayElement$$arrayName$ = $quickplay_song_list$$globalarray$$index$ = %i(0)$newValue$ = %GLOBAL%$target_song$
+		:i $change$$quickplay_song_list_current$ = %i(0)
+		:i $set_num_songs_in_quickplay_list$
+		:i $change$$current_song$ = %GLOBAL%$target_song$
+		:i $change$$track_last_song$ = %GLOBAL%$target_song$
+		:i $ui_event$$event$ = $menu_change$$Data$ = :s{$state$ = $uistate_play_song$$can_change_level$ = %i(1):s}
+	:i else
+		:i $reset_quickplay_song_list$
+		:i $reset_temp_quickplay_song_list$
+		:i $SetArrayElement$$arrayName$ = $temp_quickplay_song_list$$globalarray$$index$ = %i(0)$newValue$ = %GLOBAL%$target_song$
+		:i $SetArrayElement$$arrayName$ = $quickplay_song_list$$globalarray$$index$ = %i(0)$newValue$ = %GLOBAL%$target_song$
+		:i $change$$quickplay_song_list_current$ = %i(0)
+		:i $set_num_songs_in_quickplay_list$
+		:i $change$$current_song$ = %GLOBAL%$target_song$
+		:i $change$$track_last_song$ = %GLOBAL%$target_song$
+		:i $ui_event_add_continue$${
+			StructInt object = 1
+			StructStruct add_state_data
+			{
+				StructHeader
+				{
+					StructQBKey state = uistate_setlist
+					StructString base_name = "setlist"
+					StructInt object = 1
+				}
+			}
+			StructStruct continue_state_data
+			{
+				StructHeader
+				{
+					StructQBKey state = uistate_play_song
+					StructInt can_change_level = 1
+					StructInt object = 1
+				}
+			}
+		}$
+	:i endif
+	:i endfunction
+]
+
+Script GHTrainingLogger_WriteStatus [
+	:s{$playing$ = %i(0):s}
+	:i if (%GLOBAL%$playing$ = %i(1))
+		:i $song_key$ = (~$current_song$)
+		:i $song_title$ = %s("Unknown")
+		:i $song_artist$ = %s("Unknown")
+		:i if $StructureContains$$structure$ = ~$gh_songlist_props$%GLOBAL%$song_key$
+			:i $song_title$ = (~$gh_songlist_props$->%GLOBAL%$song_key$->$Title$)
+			:i $song_artist$ = (~$gh_songlist_props$->%GLOBAL%$song_key$->$artist$)
+		:i endif
+		:i $p_diff$ = (~$player1_status$->$difficulty$)
+		:i $p_part$ = (~$player1_status$->$part$)
+		:i $FormatText$$textname$ = $st_line$%s("[GHTRAINING_STATUS] state=playing | title=%b | artist=%c | diff=%d | part=%e")$b$ = %GLOBAL%$song_title$$c$ = %GLOBAL%$song_artist$$d$ = %GLOBAL%$p_diff$$e$ = %GLOBAL%$p_part$$DontAssertForChecksums$
+	:i else
+		:i if (~$primary_controller_assigned$ = %i(1))
+			:i $st_line$ = %s("[GHTRAINING_STATUS] state=idle")
+		:i else
+			:i $st_line$ = %s("[GHTRAINING_STATUS] state=booting")
+		:i endif
+	:i endif
+	:i $DE_SetINIString$$section$ = %s("GHTraining")$key$ = %s("LastStatus")$value$ = %GLOBAL%$st_line$
+	:i endfunction
+]
+
+Script GHTrainingLogger_Emit [
+	:s{$won$ = %i(1):s}
+	:i if (~$is_attract_mode$ = %i(1))
+		:i return
+	:i endif
+	:i if (~$game_mode$ = $training$ OR ~$game_mode$ = $tutorial$)
+		:i return
+	:i endif
+	:i $change$$ghtraining_run_seq$ = ((~$ghtraining_run_seq$) + %i(1))
+	:i $seq$ = (~$ghtraining_run_seq$)
+	:i $song_key$ = (~$current_song$)
+	:i $song_title$ = %s("Unknown")
+	:i $song_artist$ = %s("Unknown")
+	:i if $StructureContains$$structure$ = ~$gh_songlist_props$%GLOBAL%$song_key$
+		:i $song_title$ = (~$gh_songlist_props$->%GLOBAL%$song_key$->$Title$)
+		:i $song_artist$ = (~$gh_songlist_props$->%GLOBAL%$song_key$->$artist$)
+	:i endif
+	:i $p_diff$ = (~$player1_status$->$difficulty$)
+	:i $p_part$ = (~$player1_status$->$part$)
+	:i $p_hit$ = (~$player1_status$->$notes_hit$)
+	:i $p_tot$ = (~$player1_status$->$total_notes$)
+	:i $p_str$ = (~$player1_status$->$best_run$)
+	:i $p_sco$ = (~$player1_status$->$Score$)
+	:i $p_sta$ = (~$player1_status$->$stars$)
+	:i $p_sph$ = (~$player1_status$->$sp_phrases_hit$)
+	:i $p_spt$ = (~$player1_status$->$sp_phrases_total$)
+	:i $p_bas$ = (~$player1_status$->$base_score$)
+	:i $weak_str$ = %s("")
+	:i if (%GLOBAL%$won$ = %i(1))
+		:i $GetArraySize$(~$gig_detailed_stats$)
+		:i if (%GLOBAL%$array_size$ > %i(0))
+			:i $p1_list$ = ((~$gig_detailed_stats$):a{%i(0):a})
+			:i $GetArraySize$%GLOBAL%$p1_list$
+			:i if (%GLOBAL%$array_size$ > %i(0))
+				:i $song_idx$ = (%GLOBAL%$array_size$ - %i(1))
+				:i $p1_entry$ = (%GLOBAL%$p1_list$:a{%GLOBAL%$song_idx$:a})
+				:i if $StructureContains$$structure$ = %GLOBAL%$p1_entry$$section_names$
+					:i $sec_names$ = (%GLOBAL%$p1_entry$->$section_names$)
+					:i $sec_hits$ = (%GLOBAL%$p1_entry$->$detailed_stats$)
+					:i $sec_maxs$ = (%GLOBAL%$p1_entry$->$detailed_stats_max$)
+					:i $GetArraySize$%GLOBAL%$sec_names$
+					:i $num_secs$ = %GLOBAL%$array_size$
+					:i if (%GLOBAL%$num_secs$ > %i(0))
+						:i $si$ = %i(0)
+						:i while
+							:i $s_max$ = (%GLOBAL%$sec_maxs$:a{%GLOBAL%$si$:a})
+							:i $s_hit$ = (%GLOBAL%$sec_hits$:a{%GLOBAL%$si$:a})
+							:i if (%GLOBAL%$s_max$ > %i(0))
+								:i if (%GLOBAL%$s_hit$ < %GLOBAL%$s_max$)
+									:i $s_nam$ = (%GLOBAL%$sec_names$:a{%GLOBAL%$si$:a})
+									:i $FormatText$$textname$ = $weak_str$%s("%a%b:%c/%d;")$a$ = %GLOBAL%$weak_str$$b$ = %GLOBAL%$s_nam$$c$ = %GLOBAL%$s_hit$$d$ = %GLOBAL%$s_max$$DontAssertForChecksums$
+								:i endif
+							:i endif
+							:i $si$ = (%GLOBAL%$si$ + %i(1))
+						:i loop_to %GLOBAL%$num_secs$
+					:i endif
+				:i endif
+			:i endif
+		:i endif
+	:i endif
+	:i $DE_SetINIString$$section$ = %s("GHTraining")$key$ = %s("LastSections")$value$ = %GLOBAL%$weak_str$
+	:i $FormatText$$textname$ = $run_line$%s("[GHTRAINING_RUN] seq=%n | won=%a | title=%b | artist=%c | diff=%d | part=%e | notes_hit=%f | total_notes=%g | best_streak=%h | score=%j | stars=%k | song_key=%m | sp_hit=%r | sp_tot=%v | base_score=%w")$n$ = %GLOBAL%$seq$$a$ = %GLOBAL%$won$$b$ = %GLOBAL%$song_title$$c$ = %GLOBAL%$song_artist$$d$ = %GLOBAL%$p_diff$$e$ = %GLOBAL%$p_part$$f$ = %GLOBAL%$p_hit$$g$ = %GLOBAL%$p_tot$$h$ = %GLOBAL%$p_str$$j$ = %GLOBAL%$p_sco$$k$ = %GLOBAL%$p_sta$$m$ = %GLOBAL%$song_key$$r$ = %GLOBAL%$p_sph$$v$ = %GLOBAL%$p_spt$$w$ = %GLOBAL%$p_bas$$DontAssertForChecksums$
+	:i $DE_SetINIString$$section$ = %s("GHTraining")$key$ = %s("LastRun")$value$ = %GLOBAL%$run_line$
+	:i endfunction
+]
+
+Script GHTrainingLogger_Watch [
+	:i $setscriptcannotpause$
+	:i $logged_state$ = %i(0)
+	:i $was_playing$ = %i(0)
+	:i $was_ready$ = (~$primary_controller_assigned$)
+	:i $GHTrainingLogger_WriteStatus$$playing$ = %i(0)
+	:i while
+		:i $wait$%f(0.5)$seconds$
+		:i $GHTrainingLogger_CheckCommand$
+		:i if (%GLOBAL%$was_ready$ = %i(0) AND ~$primary_controller_assigned$ = %i(1))
+			:i $was_ready$ = %i(1)
+			:i if (%GLOBAL%$was_playing$ = %i(0))
+				:i $GHTrainingLogger_WriteStatus$$playing$ = %i(0)
+			:i endif
+		:i endif
+		:i if (~$[f095a8f2]$ = %i(1) AND ~$is_attract_mode$ = %i(0))
+			:i if (%GLOBAL%$was_playing$ = %i(0))
+				:i $was_playing$ = %i(1)
+				:i $logged_state$ = %i(0)
+				:i $GHTrainingLogger_WriteStatus$$playing$ = %i(1)
+			:i endif
+		:i else
+			:i if (%GLOBAL%$was_playing$ = %i(1))
+				:i $was_playing$ = %i(0)
+				:i $GHTrainingLogger_WriteStatus$$playing$ = %i(0)
+			:i endif
+		:i endif
+		:i if $ScreenElementExists$$id$ = $my_breakdown_id$
+			:i if (%GLOBAL%$logged_state$ = %i(0))
+				:i $logged_state$ = %i(1)
+				:i $GHTrainingLogger_Emit$$won$ = %i(1)
+			:i endif
+		:i elseif (~$Achievements_SongWonFlag$ = %i(1))
+			:i if (%GLOBAL%$logged_state$ = %i(0))
+				:i $logged_state$ = %i(1)
+				:i $GHTrainingLogger_Emit$$won$ = %i(1)
+			:i endif
+		:i elseif (~$failed_song$ = %i(1))
+			:i if (%GLOBAL%$logged_state$ = %i(0))
+				:i $logged_state$ = %i(1)
+				:i $wait$%f(0.25)$seconds$
+				:i $GHTrainingLogger_Emit$$won$ = %i(0)
+			:i endif
+		:i endif
+	:i loop_to
+	:i endfunction
+]

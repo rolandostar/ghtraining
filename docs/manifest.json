@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "min_asi_version": "1.0.0",
+  "mod_download_url": "https://www.nexusmods.com/guitarheroworldtour/mods",
+  "notes": "Initial public release: Local-first GHWT:DE training companion with Staycation44 Fretwork v3 D-Level, custom song D-Score scanner, .sav importer, and Remote Play",
+  "files": [
+    "index.html",
+    "songs.json",
+    "base_ghwt_keys.json",
+    "assets/index-8Zx3KvA1.css",
+    "assets/index-B5iEvoMB.js"
+  ]
+}
